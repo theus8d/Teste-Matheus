@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGA | Cloud Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            background: #020617; 
+            background-image: radial-gradient(circle at top right, #0f172a, #020617);
+            font-family: 'Inter', sans-serif; 
+            color: #e2e8f0; 
+            min-height: 100vh; 
+        }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .glass { 
+            background: rgba(255, 255, 255, 0.02); 
+            backdrop-filter: blur(15px); 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            border-radius: 1.25rem; 
+        }
+        .neon-text { color: #38bdf8; text-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
+        input { color: white !important; }
+        input::placeholder { color: #64748b; }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <main class="max-w-6xl mx-auto space-y-12">
+        <header class="flex flex-col md:flex-row justify-between items-end gap-6 border-b border-sky-900/40 pb-10">
+            <div>
+                <h1 class="font-orbitron text-5xl font-bold tracking-tighter neon-text">Sistema de Notas</h1>
+                <p class="text-[10px] tracking-[0.5em] text-sky-500 uppercase mt-2 font-semibold">IEEE Standard 829 Architecture</p>
+            </div>
+            <div class="glass px-8 py-4 text-right border-r-4 border-sky-500">
+                <p class="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Desenvolvedor Responsável</p>
+                <p class="font-orbitron text-lg text-sky-100">Matheus Gallego | ADS UNIP</p>
+            </div>
+        </header>
+
+        <section class="grid lg:grid-cols-3 gap-10">
+            <div class="glass p-8 space-y-8 border-t border-sky-500/30">
+                <div class="flex items-center gap-3">
+                    <div class="w-2 h-2 bg-sky-500 rounded-full animate-ping"></div>
+                    <h2 class="font-orbitron text-xs tracking-widest text-sky-400">Lançamento Cloud</h2>
+                </div>
+                
+                <div class="space-y-5">
+                    <input type="text" id="nome" class="w-full bg-slate-900/80 border border-slate-800 p-4 rounded-xl focus:border-sky-500 outline-none transition text-sm" placeholder="Nome do Aluno">
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="number" id="n1" step="0.1" class="w-full bg-slate-900/80 border border-slate-800 p-4 rounded-xl focus:border-sky-500 outline-none text-sm" placeholder="Nota 1">
+                        <input type="number" id="n2" step="0.1" class="w-full bg-slate-900/80 border border-slate-800 p-4 rounded-xl focus:border-sky-500 outline-none text-sm" placeholder="Nota 2">
+                    </div>
+                    <button id="btnEnviar" class="w-full bg-sky-600 hover:bg-sky-500 py-5 rounded-xl font-bold uppercase text-[10px] tracking-[0.2em] transition-all text-white shadow-lg shadow-sky-900/20">
+                        Enviar notas
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 glass overflow-hidden border-t border-slate-800">
+                <div class="p-5 bg-white/5 border-b border-white/5 flex justify-between items-center">
+                    <h3 class="font-orbitron text-[10px] text-slate-400 tracking-widest uppercase">Realtime Database</h3>
+                    <span id="contador" class="text-[10px] font-bold text-sky-400 px-3 py-1 bg-sky-500/10 rounded-full border border-sky-500/20 italic">Conectando...</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="text-[10px] uppercase text-slate-500 bg-slate-900/30 tracking-widest">
+                            <tr>
+                                <th class="p-6">Estudante</th>
+                                <th class="p-6 text-center">N1</th>
+                                <th class="p-6 text-center">N2</th>
+                                <th class="p-6 text-center font-bold">Média</th>
+                                <th class="p-6 text-right">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaAlunos" class="divide-y divide-white/5"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyC9AFXrCddkfiU5HTbnUdRqtnXcLW90fN0",
+            authDomain: "projeto-gemini-330c1.firebaseapp.com",
+            projectId: "projeto-gemini-330c1",
+            storageBucket: "projeto-gemini-330c1.firebasestorage.app",
+            messagingSenderId: "1005802553770",
+            appId: "1:1005802553770:web:5b97385d93e454d6ec6bd3",
+            measurementId: "G-KGT5K0JT8S",
+            databaseURL: "https://projeto-gemini-330c1-default-rtdb.firebaseio.com"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const alunosRef = ref(db, 'alunos');
+
+        // Botão Enviar
+        document.getElementById('btnEnviar').onclick = () => {
+            const nome = document.getElementById('nome').value;
+            const n1 = parseFloat(document.getElementById('n1').value);
+            const n2 = parseFloat(document.getElementById('n2').value);
+
+            if (nome && !isNaN(n1) && !isNaN(n2)) {
+                const media = ((n1 + n2) / 2).toFixed(2);
+                push(alunosRef, { nome, n1, n2, media });
+                document.getElementById('nome').value = '';
+                document.getElementById('n1').value = '';
+                document.getElementById('n2').value = '';
+            } else {
+                alert("Preencha todos os campos!");
+            }
+        };
+
+        // Escutar Mudanças
+        onValue(alunosRef, (snapshot) => {
+            const tabela = document.getElementById('tabelaAlunos');
+            const contador = document.getElementById('contador');
+            tabela.innerHTML = '';
+            let count = 0;
+
+            if (!snapshot.exists()) {
+                contador.innerText = "0 REGISTROS ENCONTRADOS";
+                return;
+            }
+
+            snapshot.forEach((child) => {
+                const item = child.val();
+                count++;
+                const statusCor = item.media >= 6 ? 'text-emerald-400' : 'text-red-400';
+                tabela.innerHTML += `
+                    <tr class="hover:bg-sky-500/5 transition duration-300">
+                        <td class="p-6 font-bold text-sky-100">${item.nome}</td>
+                        <td class="p-6 text-center text-slate-400">${item.n1}</td>
+                        <td class="p-6 text-center text-slate-400">${item.n2}</td>
+                        <td class="p-6 text-center font-bold ${statusCor}">${item.media}</td>
+                        <td class="p-6 text-right">
+                            <button onclick="window.remover('${child.key}')" class="text-slate-700 hover:text-red-500 p-2">✕</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            contador.innerText = `${count} REGISTROS ATIVOS`;
+        }, (error) => {
+            console.error(error);
+            document.getElementById('contador').innerText = "ERRO NAS REGRAS DO BANCO";
+        });
+
+        window.remover = (id) => {
+            if(confirm("Apagar permanentemente?")) remove(ref(db, `alunos/${id}`));
+        };
+    </script>
+</body>
+</html>
